@@ -1,5 +1,5 @@
 import { ACHIEVEMENT_SEED } from "@/lib/achievements";
-import { newId, nowIso } from "@/lib/dates";
+import { newId, nowIso, todayKey } from "@/lib/dates";
 import { db } from "@/lib/db";
 import {
   applyLedger,
@@ -170,6 +170,58 @@ export async function updateDisplayName(displayName: string): Promise<void> {
   scheduleSync();
 }
 
+export async function updateUnits(units: UnitSystem): Promise<void> {
+  await db.profiles.update(getUserId(), { units, updatedAt: nowIso() });
+  scheduleSync();
+}
+
+export async function updatePlan(input: {
+  goalType: GoalType;
+  activityLevel: ActivityLevel;
+  heightCm: number;
+  currentWeightKg: number;
+  targetWeightKg: number;
+  units: UnitSystem;
+}): Promise<void> {
+  if (!(input.heightCm > 0) || !(input.currentWeightKg > 0) || !(input.targetWeightKg > 0)) {
+    throw new Error(t("settings.errPlan"));
+  }
+  const profile = await getProfile();
+  const goal = await getActiveGoal();
+  if (!profile || !goal) return;
+
+  const plan = computeTdeePlan({
+    sex: profile.sex,
+    weightKg: input.currentWeightKg,
+    heightCm: input.heightCm,
+    dateOfBirth: profile.dateOfBirth,
+    activityLevel: input.activityLevel,
+    goalType: input.goalType,
+  });
+  const now = nowIso();
+  await db.profiles.update(profile.id, {
+    heightCm: input.heightCm,
+    currentWeightKg: input.currentWeightKg,
+    activityLevel: input.activityLevel,
+    units: input.units,
+    updatedAt: now,
+  });
+  await db.goals.update(goal.id, {
+    goalType: input.goalType,
+    targetWeightKg: input.targetWeightKg,
+    weeklyRateKg: weeklyRateKgFor(input.goalType),
+    bmrKcal: plan.bmr,
+    tdeeKcal: plan.tdee,
+    calorieTarget: plan.calorieTarget,
+    proteinG: plan.proteinG,
+    carbsG: plan.carbsG,
+    fatG: plan.fatG,
+    waterMlTarget: plan.waterMlTarget,
+  });
+  await recomputeDay(todayKey());
+  scheduleSync();
+}
+
 export async function recomputeDay(localDate: string): Promise<DailyProgress | null> {
   const goal = await getActiveGoal();
   const profile = await getProfile();
@@ -296,11 +348,49 @@ export async function addMeal(input: {
   return log.id;
 }
 
+export async function updateFoodItem(
+  itemId: string,
+  localDate: string,
+  patch: {
+    name: string;
+    grams: number;
+    calories: number;
+    proteinG: number;
+    carbsG: number;
+    fatG: number;
+  },
+): Promise<void> {
+  const name = patch.name.trim();
+  if (!name || !(patch.grams > 0)) return;
+  await db.foodLogItems.update(itemId, {
+    name,
+    grams: patch.grams,
+    calories: patch.calories,
+    proteinG: patch.proteinG,
+    carbsG: patch.carbsG,
+    fatG: patch.fatG,
+  });
+  await recomputeDay(localDate);
+  scheduleSync();
+}
+
 export async function deleteMeal(logId: string, localDate: string): Promise<void> {
+  const existing = await db.foodLogs.get(logId);
+  if (!existing) return;
   await db.transaction("rw", db.foodLogs, db.foodLogItems, async () => {
     await db.foodLogItems.where("foodLogId").equals(logId).delete();
     await db.foodLogs.delete(logId);
   });
+  const awarded = await db.rewardsLedger.where("idempotencyKey").equals(`logged_meal:${logId}`).first();
+  if (awarded) {
+    await applyLedger({
+      eventType: "adjustment",
+      pointsDelta: -awarded.pointsDelta,
+      xpDelta: -awarded.xpDelta,
+      idempotencyKey: `deleted_meal:${logId}`,
+      metadata: { logId },
+    });
+  }
   await recomputeDay(localDate);
   scheduleSync();
 }

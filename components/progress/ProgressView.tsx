@@ -8,6 +8,7 @@ import { levelFromXp, xpIntoLevel } from "@/lib/level";
 import { useLang } from "@/store/useLang";
 import { tiers } from "@/design/brand";
 import { addDays, todayKey } from "@/lib/dates";
+import { formatWeight, weightInputToKg, weightInputValue } from "@/lib/units";
 import { NumberField } from "@/components/ui/NumberField";
 import { Button, Card, Field } from "@/components/ui";
 import { useUi } from "@/store/useUi";
@@ -49,7 +50,9 @@ export function ProgressView() {
   const weekWeights = carryWeights(week, metrics ?? [], profile?.currentWeightKg ?? 0);
   const weekLabels = week.map((day) => weekdayLabel(day, lang));
   const heightCm = profile?.heightCm ?? 0;
-  const previewBmi = heightCm ? computeBmi(weight, heightCm) : 0;
+  const units = profile?.units ?? "metric";
+  const weightKg = weightInputToKg(weight, units);
+  const previewBmi = heightCm ? computeBmi(weightKg, heightCm) : 0;
   const xp = profile ? xpIntoLevel(profile.xpTotal) : { current: 0, needed: 500, ratio: 0 };
   const level = profile ? levelFromXp(profile.xpTotal) : 1;
   const xpCurrent = Math.round(xp.current);
@@ -60,8 +63,8 @@ export function ProgressView() {
   }, [catalog]);
 
   useEffect(() => {
-    if (profile?.currentWeightKg) setWeight(profile.currentWeightKg);
-  }, [profile?.currentWeightKg]);
+    if (profile?.currentWeightKg) setWeight(weightInputValue(profile.currentWeightKg, profile.units));
+  }, [profile?.currentWeightKg, profile?.units]);
 
   return (
     <div className="space-y-4">
@@ -75,8 +78,7 @@ export function ProgressView() {
 
       <Card>
         <p className="font-display text-4xl font-semibold leading-none tabular-nums">
-          {profile ? formatWeight(profile.currentWeightKg) : "—"}
-          <span className="ml-1 text-lg font-medium text-ff-dim">kg</span>
+          {profile ? formatWeight(profile.currentWeightKg, units) : "—"}
         </p>
         <p className="mt-1 text-sm text-ff-dim">{t("progress.current")}</p>
       </Card>
@@ -93,7 +95,7 @@ export function ProgressView() {
 
       <Card className="space-y-3">
         <p className="font-semibold">{t("progress.weighIn")}</p>
-        <Field label={t("progress.weight")}>
+        <Field label={units === "imperial" ? t("progress.weightLb") : t("progress.weight")}>
           <NumberField
             value={weight}
             error={weightError}
@@ -122,8 +124,8 @@ export function ProgressView() {
               setWeightError(t("progress.errWeight0"));
               return;
             }
-            await addWeighIn(todayKey(), weight);
-            showToast(t("progress.toastWeigh", { bmi: computeBmi(weight, heightCm) }));
+            await addWeighIn(todayKey(), weightKg);
+            showToast(t("progress.toastWeigh", { bmi: computeBmi(weightKg, heightCm) }));
           }}
         >
           {t("progress.logWeigh")}
@@ -133,7 +135,7 @@ export function ProgressView() {
             <li key={w.id} className="flex justify-between gap-3">
               <span>{w.localDate}</span>
               <span className="shrink-0">
-                {w.weightKg} kg
+                {formatWeight(w.weightKg, units)}
                 {heightCm > 0 ? ` · BMI ${computeBmi(w.weightKg, heightCm)}` : ""}
               </span>
             </li>
@@ -248,12 +250,6 @@ function weekdayLabel(iso: string, lang: "en" | "sv"): string {
   return new Date(y, m - 1, d)
     .toLocaleDateString(intlLocale(lang), { weekday: "short" })
     .replace(/\.$/, "");
-}
-
-function formatWeight(kg: number): string {
-  if (!Number.isFinite(kg) || kg <= 0) return "—";
-  const rounded = Math.round(kg * 10) / 10;
-  return Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(1);
 }
 
 function WeightWeekChart({ labels, weights }: { labels: string[]; weights: number[] }) {

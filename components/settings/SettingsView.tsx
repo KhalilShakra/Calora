@@ -1,21 +1,26 @@
 "use client";
 
 import { APP_NAME } from "@/design/brand";
-import { resetLocalData, setTheme, updateDisplayName } from "@/lib/actions";
+import { resetLocalData, setTheme, updateDisplayName, updatePlan } from "@/lib/actions";
 import { signOut } from "@/lib/auth/session";
 import { db } from "@/lib/db";
 import { ACTIVITY_KEY, GOAL_KEY, useT } from "@/lib/i18n";
 import { useLang } from "@/store/useLang";
 import { isCloudEnabled } from "@/lib/supabase/client";
-import { cmToFtIn, kgToLb } from "@/lib/units";
-import { Button, Card, Field, Input, Segmented } from "@/components/ui";
+import { cmToFtIn, formatHeight, formatWeight, ftInToCm, weightInputToKg, weightInputValue } from "@/lib/units";
+import { NumberField } from "@/components/ui/NumberField";
+import { Button, Card, Field, Input, Segmented, Select } from "@/components/ui";
 import { useActiveGoal } from "@/hooks/useActiveGoal";
 import { useAuth, useUserId } from "@/store/useAuth";
 import { useUi } from "@/store/useUi";
+import type { ActivityLevel, GoalType, UnitSystem } from "@/types";
 import { useLiveQuery } from "dexie-react-hooks";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+
+const GOALS: GoalType[] = ["lose", "gain", "maintain", "recomp"];
+const ACTIVITIES: ActivityLevel[] = ["sedentary", "light", "moderate", "active", "very_active"];
 
 export function SettingsView() {
   const router = useRouter();
@@ -32,24 +37,33 @@ export function SettingsView() {
   const [name, setName] = useState("");
   const [nameError, setNameError] = useState<string | null>(null);
   const [savingName, setSavingName] = useState(false);
+  const [goalType, setGoalType] = useState<GoalType>("maintain");
+  const [activity, setActivity] = useState<ActivityLevel>("moderate");
+  const [units, setUnits] = useState<UnitSystem>("metric");
+  const [weight, setWeight] = useState(70);
+  const [target, setTarget] = useState(70);
+  const [heightCm, setHeightCm] = useState(170);
+  const [heightFt, setHeightFt] = useState(5);
+  const [heightIn, setHeightIn] = useState(7);
+  const [planError, setPlanError] = useState<string | null>(null);
+  const [savingPlan, setSavingPlan] = useState(false);
 
   useEffect(() => {
     if (profile?.displayName) setName(profile.displayName);
   }, [profile?.displayName]);
 
-  const units = profile?.units ?? "metric";
-  const weight =
-    profile == null
-      ? "—"
-      : units === "imperial"
-        ? `${kgToLb(profile.currentWeightKg)} lb`
-        : `${profile.currentWeightKg} kg`;
-  const height =
-    profile == null
-      ? "—"
-      : units === "imperial"
-        ? `${cmToFtIn(profile.heightCm).ft} ft ${cmToFtIn(profile.heightCm).inch} in`
-        : `${profile.heightCm} cm`;
+  useEffect(() => {
+    if (!profile || !goal) return;
+    setGoalType(goal.goalType);
+    setActivity(profile.activityLevel);
+    setUnits(profile.units);
+    setWeight(weightInputValue(profile.currentWeightKg, profile.units));
+    setTarget(weightInputValue(goal.targetWeightKg, profile.units));
+    setHeightCm(profile.heightCm);
+    const imperial = cmToFtIn(profile.heightCm);
+    setHeightFt(imperial.ft);
+    setHeightIn(imperial.inch);
+  }, [profile, goal]);
 
   async function saveName() {
     const next = name.trim();
@@ -64,6 +78,33 @@ export function SettingsView() {
       showToast(t("settings.toastName"));
     } finally {
       setSavingName(false);
+    }
+  }
+
+  async function savePlan() {
+    const nextHeight = units === "imperial" ? ftInToCm(heightFt, heightIn) : heightCm;
+    const nextWeight = weightInputToKg(weight, units);
+    const nextTarget = weightInputToKg(target, units);
+    if (!(nextHeight > 0) || !(nextWeight > 0) || !(nextTarget > 0)) {
+      setPlanError(t("settings.errPlan"));
+      return;
+    }
+    setSavingPlan(true);
+    setPlanError(null);
+    try {
+      await updatePlan({
+        goalType,
+        activityLevel: activity,
+        heightCm: nextHeight,
+        currentWeightKg: nextWeight,
+        targetWeightKg: nextTarget,
+        units,
+      });
+      showToast(t("settings.toastPlan"));
+    } catch (error) {
+      setPlanError(error instanceof Error ? error.message : t("settings.errPlan"));
+    } finally {
+      setSavingPlan(false);
     }
   }
 
@@ -121,20 +162,80 @@ export function SettingsView() {
         <Button variant="soft" className="w-full" disabled={savingName || !profile} onClick={() => void saveName()}>
           {savingName ? t("settings.saving") : t("settings.saveName")}
         </Button>
-        <div className="space-y-1 text-sm">
-          <Row
-            label={t("settings.goal")}
-            value={
-              goal
-                ? t("settings.goalLine", { goal: t(GOAL_KEY[goal.goalType]), kcal: goal.calorieTarget })
-                : "—"
-            }
+      </Card>
+
+      <Card className="space-y-3">
+        <p className="font-semibold">{t("settings.plan")}</p>
+        <p className="text-sm text-ff-dim">
+          {goal ? t("settings.goalLine", { goal: t(GOAL_KEY[goal.goalType]), kcal: goal.calorieTarget }) : "—"}
+          {profile ? ` · ${formatWeight(profile.currentWeightKg, profile.units)} · ${formatHeight(profile.heightCm, profile.units)}` : ""}
+        </p>
+        <Field label={t("settings.goal")}>
+          <Select value={goalType} onChange={(e) => setGoalType(e.target.value as GoalType)}>
+            {GOALS.map((value) => (
+              <option key={value} value={value}>
+                {t(GOAL_KEY[value])}
+              </option>
+            ))}
+          </Select>
+        </Field>
+        <Field label={t("settings.training")}>
+          <Select value={activity} onChange={(e) => setActivity(e.target.value as ActivityLevel)}>
+            {ACTIVITIES.map((value) => (
+              <option key={value} value={value}>
+                {t(ACTIVITY_KEY[value])}
+              </option>
+            ))}
+          </Select>
+        </Field>
+        <Field label={t("settings.units")}>
+          <Segmented
+            value={units}
+            onChange={(next) => {
+              if (next === units) return;
+              const kg = weightInputToKg(weight, units);
+              const targetKg = weightInputToKg(target, units);
+              setUnits(next);
+              setWeight(weightInputValue(kg, next));
+              setTarget(weightInputValue(targetKg, next));
+              if (next === "imperial") {
+                const imperial = cmToFtIn(heightCm);
+                setHeightFt(imperial.ft);
+                setHeightIn(imperial.inch);
+              } else {
+                setHeightCm(ftInToCm(heightFt, heightIn));
+              }
+            }}
+            options={[
+              { value: "metric", label: t("settings.metric") },
+              { value: "imperial", label: t("settings.imperial") },
+            ]}
           />
-          <Row label={t("settings.training")} value={profile ? t(ACTIVITY_KEY[profile.activityLevel]) : "—"} />
-          <Row label={t("settings.weight")} value={weight} />
-          <Row label={t("settings.height")} value={height} />
-          <Row label={t("settings.units")} value={units === "imperial" ? t("settings.imperial") : t("settings.metric")} />
-        </div>
+        </Field>
+        <Field label={`${t("settings.weight")} (${units === "imperial" ? "lb" : "kg"})`}>
+          <NumberField value={weight} onValueChange={setWeight} />
+        </Field>
+        <Field label={`${t("settings.targetWeight")} (${units === "imperial" ? "lb" : "kg"})`}>
+          <NumberField value={target} onValueChange={setTarget} />
+        </Field>
+        {units === "imperial" ? (
+          <div className="grid grid-cols-2 gap-2">
+            <Field label={t("settings.heightFt")}>
+              <NumberField value={heightFt} onValueChange={setHeightFt} allowDecimal={false} />
+            </Field>
+            <Field label={t("settings.heightIn")}>
+              <NumberField value={heightIn} onValueChange={setHeightIn} allowDecimal={false} />
+            </Field>
+          </div>
+        ) : (
+          <Field label={`${t("settings.height")} (cm)`}>
+            <NumberField value={heightCm} onValueChange={setHeightCm} />
+          </Field>
+        )}
+        {planError && <p className="text-xs font-medium text-ff-danger">{planError}</p>}
+        <Button className="w-full" disabled={savingPlan || !profile || !goal} onClick={() => void savePlan()}>
+          {savingPlan ? t("settings.saving") : t("settings.savePlan")}
+        </Button>
       </Card>
 
       <Card className="space-y-3">
@@ -168,6 +269,15 @@ export function SettingsView() {
         {t("settings.tips")}
       </Link>
 
+      <div className="flex justify-center gap-4 text-sm">
+        <Link href="/privacy" className="font-semibold text-ff-primary">
+          {t("settings.privacy")}
+        </Link>
+        <Link href="/terms" className="font-semibold text-ff-primary">
+          {t("settings.terms")}
+        </Link>
+      </div>
+
       <Button
         variant="danger"
         className="w-full"
@@ -183,15 +293,6 @@ export function SettingsView() {
       >
         {t("settings.reset")}
       </Button>
-    </div>
-  );
-}
-
-function Row({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="flex justify-between gap-3">
-      <span className="text-ff-dim">{label}</span>
-      <span className="text-right font-medium">{value}</span>
     </div>
   );
 }

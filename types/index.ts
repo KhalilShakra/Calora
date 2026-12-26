@@ -12,6 +12,7 @@ export type LogSource =
   | "manual"
   | "quick_add"
   | "barcode"
+  | "search"
   | "ai_vision"
   | "recipe"
   | "custom_food";

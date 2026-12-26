@@ -1,6 +1,6 @@
 "use client";
 
-import { isAuthPath } from "@/lib/auth/paths";
+import { isAuthPath, isPublicPath } from "@/lib/auth/paths";
 import { cn } from "@/lib/cn";
 import { useT, type MessageKey } from "@/lib/i18n";
 import { Home, List, PieChart, Plus, User } from "lucide-react";
@@ -18,7 +18,7 @@ const ITEMS: Array<{ href: string; labelKey: MessageKey; icon: typeof Home }> = 
 export function BottomNav() {
   const path = usePathname();
   const t = useT();
-  if (path.startsWith("/onboarding") || isAuthPath(path)) return null;
+  if (path.startsWith("/onboarding") || isAuthPath(path) || isPublicPath(path)) return null;
   return (
     <nav className="sticky bottom-0 z-40 overflow-visible border-t border-ff-border bg-ff-elevated/95 px-1 pb-[max(0.45rem,env(safe-area-inset-bottom))] pt-1 backdrop-blur">
       <ul className="grid grid-cols-5 items-end">

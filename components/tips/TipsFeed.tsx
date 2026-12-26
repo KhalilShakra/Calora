@@ -5,6 +5,7 @@ import { useActiveGoal } from "@/hooks/useActiveGoal";
 import { useT } from "@/lib/i18n";
 import { db } from "@/lib/db";
 import { pickTips } from "@/lib/tips";
+import { useLang } from "@/store/useLang";
 import { useUi } from "@/store/useUi";
 import { useUserId } from "@/store/useAuth";
 import { type MealType } from "@/types";
@@ -14,6 +15,7 @@ import { useMemo } from "react";
 export function TipsFeed({ limit }: { limit?: number }) {
   const date = useUi((s) => s.selectedDate);
   const userId = useUserId();
+  const lang = useLang((s) => s.lang);
   const profile = useLiveQuery(() => db.profiles.get(userId), [userId]);
   const goal = useActiveGoal();
   const logs = useLiveQuery(
@@ -54,8 +56,8 @@ export function TipsFeed({ limit }: { limit?: number }) {
       weightKg: profile.currentWeightKg,
       heightCm: profile.heightCm,
       loggedMeals: [...new Set((logs ?? []).map((l) => l.mealType as MealType))],
-    });
-  }, [profile, goal, date, items, waters, logs, streak]);
+    }, lang);
+  }, [profile, goal, date, items, waters, logs, streak, lang]);
 
   const t = useT();
   const shown = limit ? tips.slice(0, limit) : tips;

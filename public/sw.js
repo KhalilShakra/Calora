@@ -1,5 +1,5 @@
-const CACHE = "forgefuel-v1";
-const PRECACHE = ["/", "/log", "/scan", "/progress", "/profile", "/icon.svg"];
+const CACHE = "forgefuel-v2";
+const PRECACHE = ["/", "/log", "/scan", "/progress", "/profile", "/privacy", "/terms", "/icon.svg"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(

@@ -167,7 +167,15 @@ export function SitePage() {
 
       <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-ff-border py-6 text-sm text-ff-dim">
         <span className="font-display font-semibold text-ff-text">{APP_NAME}</span>
-        <span>{t("tagline")}</span>
+        <span className="flex flex-wrap items-center gap-3">
+          <Link href="/privacy" className="font-semibold text-ff-primary">
+            {t("settings.privacy")}
+          </Link>
+          <Link href="/terms" className="font-semibold text-ff-primary">
+            {t("settings.terms")}
+          </Link>
+          <span>{t("tagline")}</span>
+        </span>
       </footer>
     </div>
   );

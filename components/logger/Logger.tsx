@@ -1,16 +1,17 @@
 "use client";
 
-import { addMeal, deleteMeal, saveCustomFood, saveRecipe } from "@/lib/actions";
+import { addMeal, deleteMeal, saveCustomFood, saveRecipe, updateFoodItem } from "@/lib/actions";
 import { db } from "@/lib/db";
 import { MEAL_KEY, SOURCE_KEY, useT } from "@/lib/i18n";
+import { parseIngredientLine } from "@/lib/recipes";
 import { NumberField } from "@/components/ui/NumberField";
 import { Button, Card, Field, Input, Segmented } from "@/components/ui";
 import { useUserId } from "@/store/useAuth";
 import { useUi } from "@/store/useUi";
-import type { MealType } from "@/types";
+import type { FoodLogItem, MealType } from "@/types";
 import { MEALS } from "@/types";
 import { useLiveQuery } from "dexie-react-hooks";
-import { Trash2 } from "lucide-react";
+import { Pencil, Trash2 } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
@@ -123,34 +124,198 @@ export function Logger() {
 
       <div className="space-y-3">
         {orderedLogs(groups).map((g) => (
-          <Card key={g.log.id}>
-            <div className="mb-2 flex items-center justify-between">
-              <div>
-                <p className="text-xs uppercase text-ff-dim">{tr(MEAL_KEY[g.log.mealType])}</p>
-                <p className="font-semibold">{tr(SOURCE_KEY[g.log.source])}</p>
-              </div>
-              <button
-                type="button"
-                aria-label={tr("log.deleteMeal")}
-                onClick={() => deleteMeal(g.log.id, date)}
-                className="text-ff-danger"
-              >
-                <Trash2 size={16} />
-              </button>
-            </div>
-            <ul className="space-y-1 text-sm">
-              {g.items.map((item) => (
-                <li key={item.id} className="flex justify-between">
-                  <span>
-                    {item.name}{" "}
-                    <span className="text-ff-dim">{item.grams}g</span>
-                  </span>
-                  <span>{Math.round(item.calories)}</span>
-                </li>
-              ))}
-            </ul>
-          </Card>
+          <MealCard
+            key={g.log.id}
+            date={date}
+            mealLabel={tr(MEAL_KEY[g.log.mealType])}
+            sourceLabel={tr(SOURCE_KEY[g.log.source])}
+            items={g.items}
+            onDelete={() => deleteMeal(g.log.id, date)}
+            onSaved={() => showToast(tr("log.toastEdited"))}
+          />
         ))}
+      </div>
+    </div>
+  );
+}
+
+function MealCard({
+  date,
+  mealLabel,
+  sourceLabel,
+  items,
+  onDelete,
+  onSaved,
+}: {
+  date: string;
+  mealLabel: string;
+  sourceLabel: string;
+  items: FoodLogItem[];
+  onDelete: () => void;
+  onSaved: () => void;
+}) {
+  const tr = useT();
+  const [editingId, setEditingId] = useState<string | null>(null);
+
+  return (
+    <Card>
+      <div className="mb-2 flex items-center justify-between">
+        <div>
+          <p className="text-xs uppercase text-ff-dim">{mealLabel}</p>
+          <p className="font-semibold">{sourceLabel}</p>
+        </div>
+        <button type="button" aria-label={tr("log.deleteMeal")} onClick={onDelete} className="text-ff-danger">
+          <Trash2 size={16} />
+        </button>
+      </div>
+      <ul className="space-y-2 text-sm">
+        {items.map((item) => (
+          <li key={item.id}>
+            {editingId === item.id ? (
+              <ItemEditor
+                item={item}
+                date={date}
+                onCancel={() => setEditingId(null)}
+                onSaved={() => {
+                  setEditingId(null);
+                  onSaved();
+                }}
+              />
+            ) : (
+              <div className="flex items-center justify-between gap-3">
+                <span>
+                  {item.name} <span className="text-ff-dim">{item.grams}g</span>
+                </span>
+                <span className="flex items-center gap-2">
+                  <span>{Math.round(item.calories)}</span>
+                  <button
+                    type="button"
+                    aria-label={tr("log.editMeal")}
+                    onClick={() => setEditingId(item.id)}
+                    className="text-ff-dim"
+                  >
+                    <Pencil size={15} />
+                  </button>
+                </span>
+              </div>
+            )}
+          </li>
+        ))}
+      </ul>
+    </Card>
+  );
+}
+
+function ItemEditor({
+  item,
+  date,
+  onCancel,
+  onSaved,
+}: {
+  item: FoodLogItem;
+  date: string;
+  onCancel: () => void;
+  onSaved: () => void;
+}) {
+  const tr = useT();
+  const [name, setName] = useState(item.name);
+  const [grams, setGrams] = useState(item.grams);
+  const [calories, setCalories] = useState(item.calories);
+  const [protein, setProtein] = useState(item.proteinG);
+  const [carbs, setCarbs] = useState(item.carbsG);
+  const [fat, setFat] = useState(item.fatG);
+  const [formError, setFormError] = useState<string | null>(null);
+  const valid = useRef({ grams: true, calories: true, protein: true, carbs: true, fat: true });
+  const base = useRef(item);
+
+  function scaleFromGrams(nextGrams: number) {
+    setGrams(nextGrams);
+    if (!(base.current.grams > 0) || !(nextGrams > 0)) return;
+    const factor = nextGrams / base.current.grams;
+    setCalories(round1(base.current.calories * factor));
+    setProtein(round1(base.current.proteinG * factor));
+    setCarbs(round1(base.current.carbsG * factor));
+    setFat(round1(base.current.fatG * factor));
+  }
+
+  return (
+    <div className="space-y-2 rounded-ff border border-ff-border bg-ff-muted p-3">
+      <Field label={tr("log.name")}>
+        <Input value={name} onChange={(e) => setName(e.target.value)} />
+      </Field>
+      <div className="grid grid-cols-2 gap-2">
+        <Field label={tr("log.grams")}>
+          <NumberField
+            value={grams}
+            onValueChange={scaleFromGrams}
+            onValidityChange={(ok) => {
+              valid.current.grams = ok;
+            }}
+          />
+        </Field>
+        <Field label={tr("log.calories")}>
+          <NumberField
+            value={calories}
+            onValueChange={setCalories}
+            onValidityChange={(ok) => {
+              valid.current.calories = ok;
+            }}
+          />
+        </Field>
+        <Field label={tr("log.protein")}>
+          <NumberField
+            value={protein}
+            onValueChange={setProtein}
+            onValidityChange={(ok) => {
+              valid.current.protein = ok;
+            }}
+          />
+        </Field>
+        <Field label={tr("log.carbs")}>
+          <NumberField
+            value={carbs}
+            onValueChange={setCarbs}
+            onValidityChange={(ok) => {
+              valid.current.carbs = ok;
+            }}
+          />
+        </Field>
+        <Field label={tr("log.fats")}>
+          <NumberField
+            value={fat}
+            onValueChange={setFat}
+            onValidityChange={(ok) => {
+              valid.current.fat = ok;
+            }}
+          />
+        </Field>
+      </div>
+      {formError && <p className="text-xs font-medium text-ff-danger">{formError}</p>}
+      <div className="flex gap-2">
+        <Button variant="ghost" className="flex-1" type="button" onClick={onCancel}>
+          {tr("log.cancelEdit")}
+        </Button>
+        <Button
+          className="flex-1"
+          type="button"
+          onClick={async () => {
+            if (!name.trim() || !Object.values(valid.current).every(Boolean) || !(grams > 0)) {
+              setFormError(tr("log.errMacros"));
+              return;
+            }
+            await updateFoodItem(item.id, date, {
+              name,
+              grams,
+              calories,
+              proteinG: protein,
+              carbsG: carbs,
+              fatG: fat,
+            });
+            onSaved();
+          }}
+        >
+          {tr("log.saveEdit")}
+        </Button>
       </div>
     </div>
   );
@@ -186,10 +351,80 @@ function QuickForm({
   const [fat, setFat] = useState(12);
   const [grams, setGrams] = useState(250);
   const [formError, setFormError] = useState<string | null>(null);
+  const [remote, setRemote] = useState<FoodHit[]>([]);
+  const [searching, setSearching] = useState(false);
+  const [searchError, setSearchError] = useState<string | null>(null);
   const valid = useRef({ grams: true, calories: true, protein: true, carbs: true, fat: true });
   const tr = useT();
   const query = name.trim().toLowerCase();
-  const hits = query ? matchingFoods(query, foods, recipes, recent, tr) : [];
+  const localHits = query ? matchingFoods(query, foods, recipes, recent, tr) : [];
+  const hits = [...localHits, ...remote.filter((hit) => !localHits.some((local) => local.name.toLowerCase() === hit.name.toLowerCase()))].slice(0, 8);
+
+  useEffect(() => {
+    const q = name.trim();
+    if (q.length < 2) {
+      setRemote([]);
+      setSearching(false);
+      setSearchError(null);
+      return;
+    }
+    const controller = new AbortController();
+    const handle = window.setTimeout(() => {
+      setSearching(true);
+      setSearchError(null);
+      const load = async () => {
+        const res = await fetch(`/api/food-search?q=${encodeURIComponent(q)}`, { signal: controller.signal });
+        const json = (await res.json()) as {
+          results?: Array<{
+            barcode: string;
+            name: string;
+            servingG: number;
+            calories: number;
+            proteinG: number;
+            carbsG: number;
+            fatG: number;
+          }>;
+          error?: string;
+        };
+        if (!res.ok) throw new Error(json.error || "search failed");
+        return json.results ?? [];
+      };
+      load()
+        .catch((error: unknown) => {
+          if (controller.signal.aborted) throw error;
+          return load();
+        })
+        .then((results) => {
+          setRemote(
+            results.map((row) => ({
+              key: `search-${row.barcode || row.name}`,
+              kind: "search" as const,
+              id: row.barcode,
+              name: row.name,
+              detail: tr("log.searchHit", { g: row.servingG }),
+              kcal: tr("log.kcal", { n: Math.round(row.calories) }),
+              grams: row.servingG,
+              calories: row.calories,
+              proteinG: row.proteinG,
+              carbsG: row.carbsG,
+              fatG: row.fatG,
+            })),
+          );
+        })
+        .catch(() => {
+          if (controller.signal.aborted) return;
+          setRemote([]);
+          setSearchError(tr("log.searchFail"));
+        })
+        .finally(() => {
+          if (!controller.signal.aborted) setSearching(false);
+        });
+    }, 350);
+    return () => {
+      controller.abort();
+      window.clearTimeout(handle);
+    };
+  }, [name, tr]);
 
   async function saveManual() {
     if (!name.trim()) return;
@@ -225,7 +460,7 @@ function QuickForm({
       await addMeal({
         localDate: date,
         mealType: meal,
-        source: hit.kind === "food" ? "custom_food" : "quick_add",
+        source: hit.kind === "food" ? "custom_food" : hit.kind === "search" ? "search" : "quick_add",
         items: [
           {
             name: hit.name,
@@ -235,6 +470,7 @@ function QuickForm({
             carbsG: hit.carbsG,
             fatG: hit.fatG,
             customFoodId: hit.kind === "food" ? hit.id : undefined,
+            barcode: hit.kind === "search" ? hit.id : undefined,
           },
         ],
       });
@@ -260,6 +496,8 @@ function QuickForm({
           placeholder={tr("log.search")}
         />
       </Field>
+      {searching && <p className="text-xs text-ff-dim">{tr("log.searching")}</p>}
+      {searchError && <p className="text-xs font-medium text-ff-danger">{searchError}</p>}
       {hits.length > 0 && (
         <div className="space-y-2">
           {hits.map((hit) => (
@@ -552,7 +790,14 @@ function RecipeForm({
           className="w-full"
           onClick={async () => {
             const parsed = parseIngredientLine(line);
-            if (!name.trim() || !parsed) return;
+            if (!name.trim()) {
+              setFormError(tr("log.errRecipeName"));
+              return;
+            }
+            if (!parsed) {
+              setFormError(tr("log.errIngredient"));
+              return;
+            }
             if (!servingsValid.current || !(servings > 0)) {
               setFormError(tr("log.errServings"));
               return;
@@ -594,7 +839,7 @@ type RecentFood = {
 
 type FoodHit = {
   key: string;
-  kind: "food" | "recent" | "recipe";
+  kind: "food" | "recent" | "recipe" | "search";
   id: string;
   name: string;
   detail: string;
@@ -715,17 +960,6 @@ async function logRecipeServing(
   return true;
 }
 
-function parseIngredientLine(line: string) {
-  const match = line.match(
-    /(.+?)\s+(\d+(?:\.\d+)?)g\s+(\d+(?:\.\d+)?)kcal\s+(\d+(?:\.\d+)?)P\s+(\d+(?:\.\d+)?)C\s+(\d+(?:\.\d+)?)F/i,
-  );
-  if (!match) return null;
-  return {
-    name: match[1].trim(),
-    grams: Number(match[2]),
-    calories: Number(match[3]),
-    proteinG: Number(match[4]),
-    carbsG: Number(match[5]),
-    fatG: Number(match[6]),
-  };
+function round1(value: number): number {
+  return Math.round(value * 10) / 10;
 }

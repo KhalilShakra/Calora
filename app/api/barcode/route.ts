@@ -1,3 +1,4 @@
+import { cleanProductName, parseServingGrams } from "@/lib/food/serving";
 import { NextResponse } from "next/server";
 
 export async function GET(request: Request) {
@@ -7,7 +8,7 @@ export async function GET(request: Request) {
   }
 
   const res = await fetch(`https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(code)}.json`, {
-    headers: { "User-Agent": "ForgeFuel/0.1 (calorie tracker; local-dev)" },
+    headers: { "User-Agent": "Calora/0.1 (calorie tracker; https://forgefuel-gray.vercel.app)" },
   });
   const json = (await res.json()) as {
     status?: number;
@@ -16,6 +17,8 @@ export async function GET(request: Request) {
       generic_name?: string;
       brands?: string;
       serving_size?: string;
+      serving_quantity?: number | string;
+      serving_quantity_unit?: string;
       nutriments?: Record<string, number | undefined>;
     };
   };
@@ -25,17 +28,23 @@ export async function GET(request: Request) {
   }
 
   const n = json.product.nutriments ?? {};
-  const servingG = Number(String(json.product.serving_size ?? "100").replace(/[^\d.]/g, "")) || 100;
+  const servingG = parseServingGrams(
+    json.product.serving_size,
+    json.product.serving_quantity,
+    json.product.serving_quantity_unit,
+  );
   const factor = servingG / 100;
   const per100 = (key: string) => Number(n[key] ?? 0);
+  const name = cleanProductName(
+    [json.product.brands, json.product.product_name || json.product.generic_name]
+      .filter(Boolean)
+      .join(" · ") || "Unknown product",
+  );
 
   return NextResponse.json({
     product: {
       barcode: code,
-      name:
-        [json.product.brands, json.product.product_name || json.product.generic_name]
-          .filter(Boolean)
-          .join(" · ") || "Unknown product",
+      name,
       servingG,
       calories: +(per100("energy-kcal_100g") * factor).toFixed(1),
       proteinG: +(per100("proteins_100g") * factor).toFixed(1),

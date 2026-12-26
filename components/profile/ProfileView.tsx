@@ -5,6 +5,7 @@ import { useActiveGoal } from "@/hooks/useActiveGoal";
 import { db } from "@/lib/db";
 import { ACTIVITY_KEY, GOAL_KEY, TIER_KEY, useT } from "@/lib/i18n";
 import { isCloudEnabled } from "@/lib/supabase/client";
+import { formatHeight, formatWeight } from "@/lib/units";
 import { xpIntoLevel } from "@/lib/level";
 import { Card } from "@/components/ui";
 import { APP_NAME } from "@/design/brand";
@@ -56,8 +57,8 @@ export function ProfileView() {
         <Row label={t("profile.target")} value={goal ? `${goal.calorieTarget} kcal` : "—"} />
         <Row label={t("profile.tdee")} value={goal ? `${goal.tdeeKcal} kcal` : "—"} />
         <Row label={t("profile.macros")} value={goal ? `${goal.proteinG} / ${goal.carbsG} / ${goal.fatG} g` : "—"} />
-        <Row label={t("profile.weight")} value={profile ? `${profile.currentWeightKg} kg` : "—"} />
-        <Row label={t("profile.height")} value={profile ? `${profile.heightCm} cm` : "—"} />
+        <Row label={t("profile.weight")} value={profile ? formatWeight(profile.currentWeightKg, profile.units) : "—"} />
+        <Row label={t("profile.height")} value={profile ? formatHeight(profile.heightCm, profile.units) : "—"} />
         <Row label={t("profile.account")} value={email ?? (cloud ? t("profile.signedIn") : t("profile.localOnly"))} />
         <Row
           label={t("profile.cloud")}

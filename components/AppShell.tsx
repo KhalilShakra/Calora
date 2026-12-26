@@ -1,7 +1,7 @@
 "use client";
 
 import { APP_NAME } from "@/design/brand";
-import { isAuthPath } from "@/lib/auth/paths";
+import { isAuthPath, isPublicPath } from "@/lib/auth/paths";
 import { initAuth, subscribeAuth } from "@/lib/auth/session";
 import { onboardingRouteState, seedLocalCatalog } from "@/lib/actions";
 import { isCloudEnabled } from "@/lib/supabase/client";
@@ -49,7 +49,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
         if (inSession) {
           if (!currentDone) {
-            if (path !== "/onboarding") router.replace("/onboarding");
+            if (path !== "/onboarding" && !isPublicPath(path)) router.replace("/onboarding");
             return;
           }
           if (path === "/onboarding" || isAuthPath(path)) router.replace("/");
@@ -57,19 +57,19 @@ export function AppShell({ children }: { children: ReactNode }) {
         }
 
         if (!returning) {
-          if (path !== "/onboarding" && !isAuthPath(path)) router.replace("/welcome");
+          if (path !== "/onboarding" && !isAuthPath(path) && !isPublicPath(path)) router.replace("/welcome");
           return;
         }
 
         if (cloud) {
-          if (!isAuthPath(path)) router.replace("/login");
+          if (!isAuthPath(path) && !isPublicPath(path)) router.replace("/login");
           return;
         }
 
         if (currentDone && path === "/onboarding") router.replace("/");
-        else if (!currentDone && !isAuthPath(path)) router.replace("/login");
+        else if (!currentDone && !isAuthPath(path) && !isPublicPath(path)) router.replace("/login");
       } catch {
-        if (!cancelled && path !== "/onboarding" && !isAuthPath(path)) {
+        if (!cancelled && path !== "/onboarding" && !isAuthPath(path) && !isPublicPath(path)) {
           router.replace("/onboarding");
         }
       } finally {
@@ -91,7 +91,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="flex min-h-dvh flex-col">
-      <main className="flex-1 px-4 pb-28 pt-[max(1rem,env(safe-area-inset-top))]">{children}</main>
+      <main className="flex-1 px-4 pb-40 pt-[max(1rem,env(safe-area-inset-top))]">{children}</main>
       <BottomNav />
       <Toast />
     </div>

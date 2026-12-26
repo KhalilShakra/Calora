@@ -88,8 +88,8 @@ export function Dashboard() {
       weightKg: profile.currentWeightKg,
       heightCm: profile.heightCm,
       loggedMeals: [...new Set((logs ?? []).map((l) => l.mealType as MealType))],
-    })[0];
-  }, [profile, goal, date, calories, protein, carbs, fats, water, logs, streak]);
+    }, lang)[0];
+  }, [profile, goal, date, calories, protein, carbs, fats, water, logs, streak, lang]);
 
   return (
     <div className="space-y-4">
@@ -191,7 +191,7 @@ export function Dashboard() {
       </Card>
 
       <Card className="space-y-3">
-        <p className="font-semibold">{t("dash.meals")}</p>
+        <p className="font-semibold">{date === today ? t("dash.meals") : t("dash.mealsDay")}</p>
         {MEALS.map((meal) => {
           const group = items?.filter((g) => g.log.mealType === meal) ?? [];
           const kcal = group.reduce((s, g) => s + g.items.reduce((a, i) => a + i.calories, 0), 0);

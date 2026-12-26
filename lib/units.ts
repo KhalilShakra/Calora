@@ -17,3 +17,27 @@ export function kgToLb(kg: number): number {
 export function lbToKg(lb: number): number {
   return Math.round((lb / 2.20462) * 10) / 10;
 }
+
+export function formatWeight(kg: number, units: "metric" | "imperial"): string {
+  if (!Number.isFinite(kg) || kg <= 0) return "—";
+  if (units === "imperial") return `${kgToLb(kg)} lb`;
+  const rounded = Math.round(kg * 10) / 10;
+  return `${Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(1)} kg`;
+}
+
+export function formatHeight(cm: number, units: "metric" | "imperial"): string {
+  if (!Number.isFinite(cm) || cm <= 0) return "—";
+  if (units === "imperial") {
+    const { ft, inch } = cmToFtIn(cm);
+    return `${ft} ft ${inch} in`;
+  }
+  return `${Math.round(cm)} cm`;
+}
+
+export function weightInputValue(kg: number, units: "metric" | "imperial"): number {
+  return units === "imperial" ? kgToLb(kg) : kg;
+}
+
+export function weightInputToKg(value: number, units: "metric" | "imperial"): number {
+  return units === "imperial" ? lbToKg(value) : value;
+}

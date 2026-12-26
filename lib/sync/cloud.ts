@@ -67,6 +67,21 @@ async function upsert(
   }
 }
 
+async function deleteMissingIds(
+  supabase: SupabaseClient,
+  table: string,
+  userId: string,
+  localIds: Set<string>,
+): Promise<void> {
+  const { data, error } = await supabase.from(table).select("id").eq("user_id", userId);
+  if (error) throw error;
+  const extra = (data ?? []).map((row) => row.id as string).filter((id) => !localIds.has(id));
+  for (const part of chunk(extra)) {
+    const { error: delError } = await supabase.from(table).delete().in("id", part);
+    if (delError) throw delError;
+  }
+}
+
 function mapProfileRow(row: Record<string, unknown>, userId: string): Profile {
   return {
     id: userId,
@@ -400,6 +415,30 @@ export async function pushCloud(userId: string): Promise<void> {
       .eq("user_id", userId)
       .eq("is_active", true)
       .neq("id", localActive.id);
+  }
+
+  await deleteMissingIds(supabase, "custom_foods", userId, new Set(foods.map((food) => food.id)));
+  await deleteMissingIds(supabase, "recipes", userId, new Set(recipes.map((recipe) => recipe.id)));
+  await deleteMissingIds(supabase, "water_logs", userId, new Set(waters.map((water) => water.id)));
+  await deleteMissingIds(supabase, "body_metrics", userId, new Set(metrics.map((metric) => metric.id)));
+
+  const { data: remoteLogsForDelete, error: remoteDeleteError } = await supabase
+    .from("food_logs")
+    .select("id, client_id")
+    .eq("user_id", userId);
+  if (remoteDeleteError) throw remoteDeleteError;
+  const localLogIds = new Set(logs.map((log) => log.id));
+  const localClients = new Set(logs.map((log) => log.clientId));
+  const extraLogs = (remoteLogsForDelete ?? [])
+    .filter((row) => {
+      const id = row.id as string;
+      const clientId = row.client_id as string | null;
+      return !localLogIds.has(id) && !(clientId && localClients.has(clientId));
+    })
+    .map((row) => row.id as string);
+  for (const part of chunk(extraLogs)) {
+    const { error } = await supabase.from("food_logs").delete().in("id", part);
+    if (error) throw error;
   }
 
   await upsert(

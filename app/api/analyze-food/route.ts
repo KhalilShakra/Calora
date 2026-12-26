@@ -9,11 +9,33 @@ import { NextResponse } from "next/server";
 
 export const runtime = "nodejs";
 
+const MAX_IMAGE_CHARS = 8_000_000;
+const WINDOW_MS = 10 * 60 * 1000;
+const MAX_HITS = 30;
+const hits = new Map<string, number[]>();
+
 export async function POST(request: Request) {
-  const body = (await request.json()) as { imageBase64?: string };
-  const image = body.imageBase64;
+  const ip = clientIp(request);
+  if (!allow(ip)) {
+    return NextResponse.json({ error: "Too many photo scans. Try again in a few minutes." }, { status: 429 });
+  }
+
+  let body: { imageBase64?: unknown };
+  try {
+    body = (await request.json()) as { imageBase64?: unknown };
+  } catch {
+    return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
+  }
+
+  const image = typeof body.imageBase64 === "string" ? body.imageBase64.trim() : "";
   if (!image) {
     return NextResponse.json({ error: "imageBase64 is required" }, { status: 400 });
+  }
+  if (image.length > MAX_IMAGE_CHARS) {
+    return NextResponse.json({ error: "Image is too large" }, { status: 413 });
+  }
+  if (!isImagePayload(image)) {
+    return NextResponse.json({ error: "imageBase64 must be a JPEG, PNG, WebP, or GIF image" }, { status: 400 });
   }
 
   const provider = (process.env.AI_PROVIDER ?? "openai").toLowerCase();
@@ -37,6 +59,30 @@ export async function POST(request: Request) {
       { status: 502 },
     );
   }
+}
+
+function clientIp(request: Request): string {
+  const forwarded = request.headers.get("x-forwarded-for");
+  if (forwarded) return forwarded.split(",")[0]?.trim() || "unknown";
+  return request.headers.get("x-real-ip")?.trim() || "unknown";
+}
+
+function allow(ip: string): boolean {
+  const now = Date.now();
+  const recent = (hits.get(ip) ?? []).filter((stamp) => now - stamp < WINDOW_MS);
+  if (recent.length >= MAX_HITS) {
+    hits.set(ip, recent);
+    return false;
+  }
+  recent.push(now);
+  hits.set(ip, recent);
+  return true;
+}
+
+function isImagePayload(value: string): boolean {
+  const dataUrl = value.match(/^data:(image\/(?:jpeg|jpg|png|webp|gif));base64,([a-z0-9+/=\s]+)$/i);
+  if (dataUrl) return dataUrl[2].replace(/\s/g, "").length >= 32;
+  return /^[a-z0-9+/=\s]+$/i.test(value) && value.replace(/\s/g, "").length >= 32;
 }
 
 async function callOpenAI(imageBase64: string, apiKey: string): Promise<string> {

@@ -1,12 +1,13 @@
 "use client";
 
 import { AppShell } from "@/components/AppShell";
+import { isPublicPath } from "@/lib/auth/paths";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 
 export function RootFrame({ children }: { children: ReactNode }) {
   const path = usePathname();
-  if (path === "/welcome") {
+  if (isPublicPath(path)) {
     return <div className="ff-site min-h-dvh">{children}</div>;
   }
   return (

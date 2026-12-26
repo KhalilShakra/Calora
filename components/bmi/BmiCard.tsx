@@ -3,7 +3,11 @@
 import { Card } from "@/components/ui";
 import { bmiMeterPct, computeBmiResult, type BmiCategory } from "@/lib/bmi";
 import { cn } from "@/lib/cn";
+import { db } from "@/lib/db";
 import { useT, type MessageKey } from "@/lib/i18n";
+import { formatHeight, formatWeight } from "@/lib/units";
+import { useUserId } from "@/store/useAuth";
+import { useLiveQuery } from "dexie-react-hooks";
 import type { CSSProperties } from "react";
 
 const BANDS: Array<{ category: BmiCategory; labelKey: MessageKey; dot: string }> = [
@@ -46,6 +50,9 @@ export function BmiCard({
   compact?: boolean;
 }) {
   const t = useT();
+  const userId = useUserId();
+  const profile = useLiveQuery(() => db.profiles.get(userId), [userId]);
+  const units = profile?.units ?? "metric";
   const bmi = computeBmiResult(weightKg, heightCm);
   if (!weightKg || !heightCm) return null;
 
@@ -92,7 +99,11 @@ export function BmiCard({
 
       {!compact && (
         <p className="text-xs text-ff-dim">
-          {t("bmi.range", { height: heightCm, min: bmi.healthyMinKg, max: bmi.healthyMaxKg })}
+          {t("bmi.range", {
+            height: formatHeight(heightCm, units),
+            min: formatWeight(bmi.healthyMinKg, units),
+            max: formatWeight(bmi.healthyMaxKg, units),
+          })}
         </p>
       )}
     </Card>

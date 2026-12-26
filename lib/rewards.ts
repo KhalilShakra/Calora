@@ -41,7 +41,7 @@ export async function applyLedger(input: {
     createdAt: nowIso(),
   });
 
-  const xpTotal = profile.xpTotal + input.xpDelta;
+  const xpTotal = Math.max(0, profile.xpTotal + input.xpDelta);
   const level = levelFromXp(xpTotal);
   await db.profiles.update(userId, {
     xpTotal,
