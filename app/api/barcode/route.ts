@@ -8,7 +8,7 @@ export async function GET(request: Request) {
   }
 
   const res = await fetch(`https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(code)}.json`, {
-    headers: { "User-Agent": "Calora/0.1 (calorie tracker; https://forgefuel-gray.vercel.app)" },
+    headers: { "User-Agent": "Calora/0.1 (calorie tracker; https://caloraapp.vercel.app)" },
   });
   const json = (await res.json()) as {
     status?: number;

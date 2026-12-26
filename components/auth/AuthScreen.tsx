@@ -17,6 +17,7 @@ function friendlyAuthError(message: string): string {
     return t("auth.errExists");
   }
   if (lower.includes("password")) return t("auth.errPassword");
+  if (lower.includes("not confirmed") || lower.includes("email not confirmed")) return t("auth.errConfirm");
   if (lower.includes("email")) return t("auth.errEmail");
   return message;
 }

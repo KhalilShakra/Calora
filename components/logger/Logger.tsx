@@ -7,6 +7,7 @@ import { parseIngredientLine } from "@/lib/recipes";
 import { NumberField } from "@/components/ui/NumberField";
 import { Button, Card, Field, Input, Segmented } from "@/components/ui";
 import { useUserId } from "@/store/useAuth";
+import { useLang } from "@/store/useLang";
 import { useUi } from "@/store/useUi";
 import type { FoodLogItem, MealType } from "@/types";
 import { MEALS } from "@/types";
@@ -356,6 +357,7 @@ function QuickForm({
   const [searchError, setSearchError] = useState<string | null>(null);
   const valid = useRef({ grams: true, calories: true, protein: true, carbs: true, fat: true });
   const tr = useT();
+  const lang = useLang((s) => s.lang);
   const query = name.trim().toLowerCase();
   const localHits = query ? matchingFoods(query, foods, recipes, recent, tr) : [];
   const hits = [...localHits, ...remote.filter((hit) => !localHits.some((local) => local.name.toLowerCase() === hit.name.toLowerCase()))].slice(0, 8);
@@ -373,7 +375,7 @@ function QuickForm({
       setSearching(true);
       setSearchError(null);
       const load = async () => {
-        const res = await fetch(`/api/food-search?q=${encodeURIComponent(q)}`, { signal: controller.signal });
+        const res = await fetch(`/api/food-search?q=${encodeURIComponent(q)}&lang=${lang}`, { signal: controller.signal });
         const json = (await res.json()) as {
           results?: Array<{
             barcode: string;
@@ -424,7 +426,7 @@ function QuickForm({
       controller.abort();
       window.clearTimeout(handle);
     };
-  }, [name, tr]);
+  }, [name, tr, lang]);
 
   async function saveManual() {
     if (!name.trim()) return;

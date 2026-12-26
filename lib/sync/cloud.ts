@@ -643,22 +643,23 @@ export async function pushCloud(userId: string): Promise<void> {
       .filter((key): key is string => Boolean(key)),
   );
   const ledgerToPush = ledger.filter(
-    (row) => remoteLedgerIds.has(row.id) || !row.idempotencyKey || !remoteIdem.has(row.idempotencyKey),
+    (row) => !remoteLedgerIds.has(row.id) && (!row.idempotencyKey || !remoteIdem.has(row.idempotencyKey)),
   );
-  await upsert(
-    supabase,
-    "rewards_ledger",
-    ledgerToPush.map((row) => ({
-      id: row.id,
-      user_id: userId,
-      event_type: row.eventType,
-      points_delta: row.pointsDelta,
-      xp_delta: row.xpDelta,
-      idempotency_key: row.idempotencyKey ?? null,
-      metadata: row.metadata ?? {},
-      created_at: row.createdAt,
-    })),
-  );
+  if (ledgerToPush.length) {
+    const { error: ledgerInsertError } = await supabase.from("rewards_ledger").insert(
+      ledgerToPush.map((row) => ({
+        id: row.id,
+        user_id: userId,
+        event_type: row.eventType,
+        points_delta: row.pointsDelta,
+        xp_delta: row.xpDelta,
+        idempotency_key: row.idempotencyKey ?? null,
+        metadata: row.metadata ?? {},
+        created_at: row.createdAt,
+      })),
+    );
+    if (ledgerInsertError && ledgerInsertError.code !== "23505") throw ledgerInsertError;
+  }
 
   await upsert(
     supabase,
@@ -713,8 +714,9 @@ export async function hydrateCloudUser(userId: string): Promise<void> {
     await pullCloud(userId);
     await pushCloud(userId);
   } catch {
-    hydratingUser = null;
     throw new Error("Cloud sync failed");
+  } finally {
+    hydratingUser = null;
   }
 }
 

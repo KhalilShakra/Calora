@@ -1,8 +1,8 @@
 # Calora
 
-Local-first calorie tracker. Production: https://forgefuel-gray.vercel.app
+Local-first calorie tracker. Production: https://caloraapp.vercel.app
 
-APPEN : https://forgefuel-gray.vercel.app/onboarding
+APPEN : https://caloraapp.vercel.app/onboarding
 Webbsida : https://khalilshakra.github.io/Calora/
 
 ## Run

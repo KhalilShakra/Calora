@@ -1,7 +1,7 @@
 import { cleanProductName, parseServingGrams } from "@/lib/food/serving";
 import { NextResponse } from "next/server";
 
-const OFF_HEADERS = { "User-Agent": "Calora/0.1 (calorie tracker; https://forgefuel-gray.vercel.app)" };
+const OFF_HEADERS = { "User-Agent": "Calora/0.1 (calorie tracker; https://caloraapp.vercel.app)" };
 
 interface OffProduct {
   code?: string;
@@ -15,12 +15,14 @@ interface OffProduct {
 }
 
 export async function GET(request: Request) {
-  const query = new URL(request.url).searchParams.get("q")?.trim() ?? "";
+  const params = new URL(request.url).searchParams;
+  const query = params.get("q")?.trim() ?? "";
+  const lang = params.get("lang") === "sv" ? "sv" : "en";
   if (query.length < 2) {
     return NextResponse.json({ error: "q must be at least 2 characters" }, { status: 400 });
   }
 
-  const products = (await searchLegacy(query)) ?? (await searchFallback(query));
+  const products = (await searchLegacy(query, lang)) ?? (await searchFallback(query, lang));
   if (!products) {
     return NextResponse.json({ error: "Food search failed" }, { status: 502 });
   }
@@ -56,13 +58,17 @@ export async function GET(request: Request) {
   return NextResponse.json({ results });
 }
 
-async function searchLegacy(query: string): Promise<OffProduct[] | null> {
+async function searchLegacy(query: string, lang: "en" | "sv"): Promise<OffProduct[] | null> {
   const url = new URL("https://world.openfoodfacts.org/cgi/search.pl");
   url.searchParams.set("search_terms", query);
   url.searchParams.set("search_simple", "1");
   url.searchParams.set("action", "process");
   url.searchParams.set("json", "1");
   url.searchParams.set("page_size", "8");
+  if (lang === "sv") {
+    url.searchParams.set("lc", "sv");
+    url.searchParams.set("cc", "se");
+  }
   url.searchParams.set(
     "fields",
     "code,product_name,generic_name,brands,serving_size,serving_quantity,serving_quantity_unit,nutriments",
@@ -74,10 +80,14 @@ async function searchLegacy(query: string): Promise<OffProduct[] | null> {
   return null;
 }
 
-async function searchFallback(query: string): Promise<OffProduct[] | null> {
+async function searchFallback(query: string, lang: "en" | "sv"): Promise<OffProduct[] | null> {
   const url = new URL("https://search.openfoodfacts.org/search");
   url.searchParams.set("q", query);
   url.searchParams.set("page_size", "8");
+  if (lang === "sv") {
+    url.searchParams.set("langs", "sv");
+    url.searchParams.set("countries_tags", "en:sweden");
+  }
   return readProducts(url, "hits");
 }
 

@@ -65,8 +65,12 @@ export function TipsFeed({ limit }: { limit?: number }) {
   const kcalLeft = (goal?.calorieTarget ?? 0) - (items?.reduce((s, i) => s + i.calories, 0) ?? 0);
   const waterLeft = (goal?.waterMlTarget ?? 0) - (waters?.reduce((s, w) => s + w.amountMl, 0) ?? 0);
 
-  if (!profile || !goal) {
-    return <p className="text-sm text-ff-dim">{t("tip.locked")}</p>;
+  if (!profile || !goal || !profile.onboardingCompletedAt) {
+    return (
+      <p className="text-sm text-ff-dim">
+        {profile && !profile.onboardingCompletedAt ? t("tip.locked") : t("tip.loading")}
+      </p>
+    );
   }
 
   return (
