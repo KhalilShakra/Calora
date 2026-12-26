@@ -60,10 +60,10 @@ const MEAL_NAME: Record<Lang, Record<MealType, string>> = {
 
 const GOAL_NAME: Record<Lang, Record<GoalType, string>> = {
   en: { lose: "Cut", gain: "Bulk", maintain: "Maintain", recomp: "Recomp" },
-  sv: { lose: "Deff", gain: "Bulk", maintain: "Behålla", recomp: "Rekomp" },
+  sv: { lose: "Gå ner", gain: "Gå upp", maintain: "Hålla vikten", recomp: "Forma om" },
 };
 
-export function pickTips(ctx: TipContext, lang: Lang = "en"): Tip[] {
+export function pickTips(ctx: TipContext, lang: Lang = "sv"): Tip[] {
   const tips: Tip[] = [];
   const nextMeal = suggestedMealFromHour(ctx.hour);
   const meal = MEAL_NAME[lang][nextMeal];
@@ -81,7 +81,7 @@ export function pickTips(ctx: TipContext, lang: Lang = "en"): Tip[] {
       id: "log-first",
       title: ctx.hour >= 14
         ? sv
-          ? "Dagen går — logga maten"
+          ? "Dagen går. Logga maten."
           : "The day is moving — log fuel"
         : sv
           ? "Börja dagen"
@@ -89,10 +89,10 @@ export function pickTips(ctx: TipContext, lang: Lang = "en"): Tip[] {
       body:
         ctx.hour >= 14
           ? sv
-            ? "Inget är loggat än. En grov logg slår en perfekt lucka. Fota tallriken eller snabblägg på under 20 sekunder."
+            ? "Inget är loggat än. En snabb logg är bättre än ingen. Fota tallriken eller lägg till maten på under 20 sekunder."
             : "Nothing is logged yet. A rough log beats a perfect skip. Snap a plate or quick-add in under 20 seconds."
           : sv
-            ? `Logga ${meal} först. Vanan slår en perfekt uppskattning.`
+            ? `Logga ${meal} först. Det viktiga är att göra det varje dag.`
             : `Log ${nextMeal} first. Consistency beats a perfect estimate.`,
       actionLabel: sv ? `Logga ${meal}` : `Log ${nextMeal}`,
       href: "/log",
@@ -107,7 +107,7 @@ export function pickTips(ctx: TipContext, lang: Lang = "en"): Tip[] {
       id: "next-meal",
       title: sv ? `${capitalize(meal)} är fortfarande tom` : `${capitalize(nextMeal)} is still empty`,
       body: sv
-        ? "Håll dagboken ärlig. Även rester eller en shake räknas."
+        ? "Skriv det du faktiskt åt. Även rester eller en shake räknas."
         : "Keep the diary honest. Even leftovers or a shake count.",
       actionLabel: sv ? `Lägg till ${meal}` : `Add ${nextMeal}`,
       href: "/log",
@@ -124,12 +124,12 @@ export function pickTips(ctx: TipContext, lang: Lang = "en"): Tip[] {
       body:
         ctx.goalType === "gain" || ctx.goalType === "recomp"
           ? sv
-            ? "Kalorierna fylls snabbare än proteinet. Lägg till kyckling, grekisk yoghurt, ägg eller en whey-shake innan nästa kolhydratrika tallrik."
+            ? "Kalorierna fylls snabbare än proteinet. Lägg till kyckling, grekisk yoghurt, ägg eller en proteinshake innan nästa tallrik med mycket kolhydrater."
             : "Calories are filling up faster than protein. Add chicken, Greek yogurt, eggs, or a whey shake before another carb-heavy plate."
           : sv
-            ? "På deff skyddar protein musklerna. Byt nästa mellanmål mot magert protein i stället för mer bröd eller sött."
+            ? "När du går ner skyddar protein musklerna. Byt nästa mellanmål mot magert protein i stället för mer bröd eller sött."
             : "On a cut, protein protects muscle. Swap the next snack for a lean protein instead of extra bread or sweets.",
-      actionLabel: sv ? "Snabblägg protein" : "Quick-add protein",
+      actionLabel: sv ? "Lägg till protein" : "Quick-add protein",
       href: "/log",
       tone: "alert",
       category: "protein",
@@ -155,7 +155,7 @@ export function pickTips(ctx: TipContext, lang: Lang = "en"): Tip[] {
       body:
         ctx.goalType === "lose"
           ? sv
-            ? "En dag över målet knäcker inte en deff. Gör nästa måltid voluminös: grönsaker, magert protein och vatten. Svält inte ikapp — gå tillbaka till målet i morgon."
+            ? "En dag över målet förstör inte planen. Gör nästa måltid mättande: grönsaker, magert protein och vatten. Svält inte ikapp. Gå tillbaka till målet i morgon."
             : "One overage does not break a cut. Make the next meal high-volume: vegetables, lean protein, and water. Skip the 'make-up starve' — just return to target tomorrow."
           : sv
             ? "Du ligger över planen. Om det var ett träningspass är det okej. Annars, håll middagen lättare och gå 10 minuter."
@@ -168,7 +168,7 @@ export function pickTips(ctx: TipContext, lang: Lang = "en"): Tip[] {
       id: "bulk-behind",
       title: sv ? `${kcalLeft} kcal kvar att växa på` : `${kcalLeft} kcal left to grow`,
       body: sv
-        ? "Bulk misslyckas av för lite mat, inte av för noggrann logg. Lägg till ris, olivolja, standardmjölk eller en banan-havreshake före läggdags."
+        ? "När du går upp behövs mer mat, inte mer noggrann logg. Lägg till ris, olivolja, mjölk eller en shake med banan och havre innan du lägger dig."
         : "Bulking fails from under-eating, not over-logging. Add rice, olive oil, whole milk, or a banana-oat shake before bed.",
       actionLabel: sv ? "Lägg till mellanmål" : "Add a snack",
       href: "/log",
@@ -181,7 +181,7 @@ export function pickTips(ctx: TipContext, lang: Lang = "en"): Tip[] {
       id: "close-calories",
       title: sv ? "Du är nära målet" : "You are in the scoring window",
       body: sv
-        ? `${kcalLeft} kcal kvar. En frukt, en yoghurt eller att stanna nu räknas som träff om du landar nära målet.`
+        ? `${kcalLeft} kcal kvar. En frukt, en yoghurt eller att stanna nu funkar om du landar nära målet.`
         : `${kcalLeft} kcal left. A piece of fruit, a yogurt, or stopping now all count as a hit if you land near target.`,
       tone: "win",
       category: "calories",
@@ -201,9 +201,9 @@ export function pickTips(ctx: TipContext, lang: Lang = "en"): Tip[] {
   } else if (waterR >= 1) {
     tips.push({
       id: "water-hit",
-      title: sv ? "Vätskan är i mål" : "Hydration locked",
+      title: sv ? "Vattenmålet är nått" : "Hydration locked",
       body: sv
-        ? "Vattenmålet är nått. Fortsätt dricka runt träningen, men vattenbonusen är redan din."
+        ? "Du har druckit tillräckligt idag. Fortsätt gärna runt träningen."
         : "Water target is hit. Keep sipping around training, but you already earned the water bonus.",
       tone: "win",
       category: "water",
@@ -213,11 +213,11 @@ export function pickTips(ctx: TipContext, lang: Lang = "en"): Tip[] {
   if (ctx.streak === 0 && ctx.hour >= 19 && ctx.mealsLogged === 0) {
     tips.push({
       id: "save-streak",
-      title: sv ? "Rädda kvällens svit" : "Save tonight's streak",
+      title: sv ? "Håll dagen vid liv" : "Save tonight's streak",
       body: sv
-        ? "En loggad måltid håller kedjan vid liv. Snabblägg det du faktiskt åt — du kan rätta gram och makron efteråt."
+        ? "En loggad måltid håller raden vid liv. Lägg till det du faktiskt åt. Du kan rätta gram och näring efteråt."
         : "One logged meal keeps the chain alive. Quick-add whatever you actually ate — you can correct grams and macros afterward.",
-      actionLabel: sv ? "Snabblägg" : "Quick add",
+      actionLabel: sv ? "Lägg till" : "Quick add",
       href: "/log",
       tone: "alert",
       category: "habit",
@@ -225,9 +225,9 @@ export function pickTips(ctx: TipContext, lang: Lang = "en"): Tip[] {
   } else if (ctx.streak >= 2 && ctx.mealsLogged > 0) {
     tips.push({
       id: "streak-live",
-      title: sv ? `${ctx.streak} dagars svit är igång` : `${ctx.streak}-day streak is live`,
+      title: sv ? `${ctx.streak} dagar i rad` : `${ctx.streak}-day streak is live`,
       body: sv
-        ? "Bryt inte kedjan för en rörig dag. Att logga det riktiga talet är vanan."
+        ? "Bryt inte raden för en rörig dag. Logga det du faktiskt åt."
         : "Do not break the chain for a 'messy' day. Logging the real number is the habit.",
       tone: "win",
       category: "habit",
@@ -251,9 +251,9 @@ function bmiTip(category: BmiCategory, goal: GoalType, value: number, lang: Lang
   if (category === "underweight") {
     return {
       id: "bmi-under",
-      title: sv ? `BMI ${value} — ät med avsikt` : `BMI ${value} — eat on purpose`,
+      title: sv ? `BMI ${value}. Ät mer medvetet.` : `BMI ${value} — eat on purpose`,
       body: sv
-        ? "Prioritera kaloritäta måltider du kan upprepa: havre, ris, nötsmör, hela ägg och en shake om måltiderna är små."
+        ? "Välj mat med mer energi som du kan äta ofta: havre, ris, nötsmör, ägg och en shake om måltiderna är små."
         : "Prioritize calorie-dense meals you can repeat: oats, rice, nut butters, whole eggs, and a shake if meals are small.",
       tone: "coach",
       category: "bmi",
@@ -262,14 +262,14 @@ function bmiTip(category: BmiCategory, goal: GoalType, value: number, lang: Lang
   if (category === "overweight" || category === "obese") {
     return {
       id: "bmi-over",
-      title: sv ? `BMI ${value} — volym före förbud` : `BMI ${value} — volume over restriction`,
+      title: sv ? `BMI ${value}. Fyll tallriken smart.` : `BMI ${value} — volume over restriction`,
       body:
         goal === "lose"
           ? sv
-            ? "Fyll tallriken med protein och grönsaker först. Hög volym håller hungern nere utan en kraschdiet."
+            ? "Fyll tallriken med protein och grönsaker först. Då blir du mätt utan att banta hårt."
             : "Fill the plate with protein and vegetables first. High volume keeps hunger quiet without needing a crash diet."
           : sv
-            ? "Även på bulk eller rekomp, låt 80 % av måltiderna vara vanlig mat. Överskott fungerar bättre när det inte bara är ultraprocessat."
+            ? "Även när du går upp eller formar om, låt det mesta vara vanlig mat. Extra kalorier funkar bättre när de inte bara kommer från snacks."
             : "Even on a bulk or recomp, keep 80% of meals whole-food. Surplus works better when it is not all ultra-processed.",
       tone: "coach",
       category: "bmi",
@@ -277,9 +277,9 @@ function bmiTip(category: BmiCategory, goal: GoalType, value: number, lang: Lang
   }
   return {
     id: "bmi-healthy",
-    title: sv ? `BMI ${value} ligger i ett hälsosamt spann` : `BMI ${value} is in a healthy band`,
+    title: sv ? `BMI ${value} är normalt` : `BMI ${value} is in a healthy band`,
     body: sv
-      ? "Skydda det med protein, sömn och en vägning i veckan — inte daglig vågpanik. BMI är en vägledning, inte en dom."
+      ? "Håll det med protein, sömn och en vägning i veckan. BMI är ett stöd, inte ett betyg."
       : "Protect it with protein, sleep, and a weekly weigh-in — not daily scale panic. BMI is a guide, not a verdict.",
     tone: "win",
     category: "bmi",
@@ -295,7 +295,7 @@ function goalLibrary(goal: GoalType, lang: Lang): Tip[] {
         id: "cut-fiber",
         title: sv ? `${name}-tips: dubbla fibern` : `${name} tip: double the fiber`,
         body: sv
-          ? "Bär, bönor, havre och broccoli saktar matsmältningen. Så känns ett underskott som en måltid, inte ett straff."
+          ? "Bär, bönor, havre och broccoli gör att du håller dig mätt längre. Då blir det lättare att äta lite mindre."
           : "Berries, beans, oats, and broccoli slow digestion. That is how a deficit feels like a meal, not a punishment.",
         tone: "coach",
         category: "goal",
@@ -313,7 +313,7 @@ function goalLibrary(goal: GoalType, lang: Lang): Tip[] {
         id: "cut-weekend",
         title: sv ? `${name}-tips: planera helgen` : `${name} tip: plan the weekend`,
         body: sv
-          ? "Bestäm frukost och ett proteinankare innan lördagen börjar. De flesta deffar spricker på oplanerade eftermiddagar, inte vardagar."
+          ? "Bestäm frukost och en proteinrik måltid innan lördagen börjar. Planen spricker oftast på oplanerade eftermiddagar, inte vardagar."
           : "Decide breakfast and a protein anchor before Saturday starts. Most cuts break on unplanned afternoons, not weekdays.",
         tone: "coach",
         category: "goal",
@@ -326,16 +326,16 @@ function goalLibrary(goal: GoalType, lang: Lang): Tip[] {
         id: "bulk-liquid",
         title: sv ? `${name}-tips: drick en del av kalorierna` : `${name} tip: drink some calories`,
         body: sv
-          ? "När aptiten tar slut vinner vätska: mjölk, smoothie eller yoghurt. Du behöver inte tugga varje överskottskalori."
+          ? "När aptiten tar slut funkar dryck bra: mjölk, smoothie eller yoghurt. Du behöver inte tugga varje extra kalori."
           : "When appetite dies, liquids win: milk, smoothies, or yogurt bowls. Chewing every surplus calorie is optional.",
         tone: "coach",
         category: "goal",
       },
       {
         id: "bulk-progressive",
-        title: sv ? `${name}-tips: överskott behöver lyft` : `${name} tip: surplus needs lifts`,
+        title: sv ? `${name}-tips: träna när du går upp` : `${name} tip: surplus needs lifts`,
         body: sv
-          ? "En bulk utan progressiv överbelastning är bara ett överskott. Nå proteinet, sov 7+ timmar och lägg på lite last varje vecka."
+          ? "Att gå upp utan att träna tyngre ger mest extra vikt. Nå proteinmålet, sov minst 7 timmar och öka lite varje vecka."
           : "A bulk without progressive overload is just a surplus. Hit protein, sleep 7+ hours, and add a little load each week.",
         tone: "coach",
         category: "goal",
@@ -348,7 +348,7 @@ function goalLibrary(goal: GoalType, lang: Lang): Tip[] {
         id: "recomp-protein",
         title: sv ? `${name}-tips: missa aldrig proteinet` : `${name} tip: never miss protein`,
         body: sv
-          ? "Rekomp är långsam med flit. Spaken är högt protein plus hård träning, inte ett stort underskott eller överskott."
+          ? "Att forma om tar tid. Det som funkar är mycket protein och hård träning, inte ett stort hopp upp eller ner i kalorier."
           : "Recomp is slow on purpose. The lever is high protein plus hard training, not a huge deficit or surplus.",
         tone: "coach",
         category: "goal",
@@ -369,16 +369,16 @@ function goalLibrary(goal: GoalType, lang: Lang): Tip[] {
       id: "hold-repeat",
       title: sv ? `${name}-tips: upprepa måltider som funkar` : `${name} tip: repeat winning meals`,
       body: sv
-        ? "Att hålla vikten är en spellista, inte ett nytt album varje dag. Behåll 3–4 standardmåltider du kan logga på sekunder."
+        ? "Att hålla vikten blir lättare om du äter samma saker ofta. Spara 3–4 måltider du kan logga på några sekunder."
         : "Maintenance is a playlist, not a new album every day. Keep 3–4 default meals you can log in seconds.",
       tone: "coach",
       category: "goal",
     },
     {
       id: "hold-sleep",
-      title: sv ? `${name}-tips: sömn är ett makro` : `${name} tip: sleep is a macro`,
+      title: sv ? `${name}-tips: sömn räknas` : `${name} tip: sleep is a macro`,
       body: sv
-        ? "Kort sömn höjer hungerhormoner och förstör träningen. Vakta en jämn läggtid lika noga som proteinet."
+        ? "Lite sömn gör dig hungrigare och sämre på träningen. Försök lägga dig samma tid, precis som du håller koll på proteinet."
         : "Short sleep raises hunger hormones and wrecks training. Guard a consistent bedtime the way you guard protein.",
       tone: "coach",
       category: "goal",
@@ -393,7 +393,7 @@ function habitLibrary(lang: Lang): Tip[] {
       id: "habit-scan",
       title: sv ? "Fota nu, rätta efteråt" : "Photo now, edit later",
       body: sv
-        ? "Om du är ute, fota tallriken. Du kan rätta gram och makron i loggen när du kommer hem — minnet av måltiden bleknar fort."
+        ? "Om du är ute, fota tallriken. Du kan rätta gram och näring när du kommer hem. Det är lätt att glömma vad man åt."
         : "If you are out, scan the plate. You can correct grams and macros in the log when you get home — the memory of the meal fades fast.",
       actionLabel: sv ? "Öppna skannern" : "Open scanner",
       href: "/scan",
@@ -404,7 +404,7 @@ function habitLibrary(lang: Lang): Tip[] {
       id: "habit-scale",
       title: sv ? "Samma våg, samma morgon" : "Same scale, same morning",
       body: sv
-        ? "Väg dig efter toaletten, före frukost, 2–4 gånger i veckan. Ritualen betyder mer än decimalen."
+        ? "Väg dig efter toaletten och före frukost, 2–4 gånger i veckan. Vanan betyder mer än decimalen."
         : "Weigh after the bathroom, before breakfast, 2–4 times a week. The ritual matters more than the decimal.",
       actionLabel: sv ? "Logga vägning" : "Log weigh-in",
       href: "/progress",
@@ -415,7 +415,7 @@ function habitLibrary(lang: Lang): Tip[] {
       id: "habit-salt",
       title: sv ? "Salt får vågen att svänga" : "Sodium swings the scale",
       body: sv
-        ? "En salt middag kan ge ett kilo vatten över natten. Det är inte fett. Håll kursen 3–4 dagar innan du ändrar kalorierna."
+        ? "En salt middag kan ge ett kilo vatten över natten. Det är inte fett. Vänta 3–4 dagar innan du ändrar kalorierna."
         : "A salty dinner can add a kilo of water overnight. That is not fat. Stay the course for 3–4 days before changing calories.",
       tone: "coach",
       category: "habit",
@@ -424,7 +424,7 @@ function habitLibrary(lang: Lang): Tip[] {
       id: "habit-veggies",
       title: sv ? "Färg på varje tallrik" : "Color on every plate",
       body: sv
-        ? "En näve grönsaker till lunch och middag täcker mycket mikronäring utan ännu ett tillskott."
+        ? "En näve grönsaker till lunch och middag ger mycket näring utan extra tillskott."
         : "A fist of vegetables at lunch and dinner covers a lot of micronutrients without another supplement stack.",
       tone: "coach",
       category: "habit",

@@ -3,6 +3,7 @@
 import { addMeal } from "@/lib/actions";
 import { Button, Card, Field, Segmented, Select } from "@/components/ui";
 import { MEAL_KEY, useT } from "@/lib/i18n";
+import { useLang } from "@/store/useLang";
 import { useUi } from "@/store/useUi";
 import type { FoodVisionItem, FoodVisionResult, MealType } from "@/types";
 import { MEALS } from "@/types";
@@ -18,6 +19,7 @@ export function ScanStudio() {
   const setMeal = useUi((s) => s.setMeal);
   const showToast = useUi((s) => s.showToast);
   const tr = useT();
+  const lang = useLang((s) => s.lang);
   const [mode, setMode] = useState<Mode>("photo");
   const [preview, setPreview] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -40,14 +42,14 @@ export function ScanStudio() {
       const res = await fetch("/api/analyze-food", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ imageBase64: dataUrl }),
+        body: JSON.stringify({ imageBase64: dataUrl, lang }),
       });
       const json = (await res.json()) as { result?: FoodVisionResult; error?: string; demo?: boolean };
-      if (!res.ok || !json.result) throw new Error(json.error || tr("scan.analyzeFailed"));
+      if (!res.ok || !json.result) throw new Error(tr("scan.analyzeFailed"));
       setResult(json.result);
       if (json.demo) showToast(tr("scan.demo"));
-    } catch (err) {
-      setError(err instanceof Error ? err.message : tr("scan.analyzeFailed"));
+    } catch {
+      setError(tr("scan.analyzeFailed"));
     } finally {
       setBusy(false);
     }
@@ -294,7 +296,7 @@ function BarcodePane({
     const res = await fetch(`/api/barcode?code=${encodeURIComponent(code)}`);
     const json = (await res.json()) as { product?: BarcodeProduct; error?: string };
     if (!res.ok || !json.product) {
-      setError(json.error || notFoundLabel);
+      setError(notFoundLabel);
       onProduct(null);
       return;
     }

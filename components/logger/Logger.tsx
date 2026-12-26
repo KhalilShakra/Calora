@@ -754,10 +754,11 @@ function RecipeForm({
 }) {
   const [name, setName] = useState("");
   const [servings, setServings] = useState(2);
-  const [line, setLine] = useState("Chicken 200g 330kcal 62P 0C 7F");
+  const tr = useT();
+  const lang = useLang((s) => s.lang);
+  const [line, setLine] = useState(lang === "sv" ? "Kyckling 200g 330kcal 62P 0K 7F" : "Chicken 200g 330kcal 62P 0C 7F");
   const [formError, setFormError] = useState<string | null>(null);
   const servingsValid = useRef(true);
-  const tr = useT();
 
   async function logRecipe(id: string, snapshot?: { name: string; servings: number }) {
     const ok = await logRecipeServing(id, meal, date, snapshot);

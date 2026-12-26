@@ -5,7 +5,7 @@
  */
 
 export const APP_NAME = "Calora";
-export const APP_TAGLINE = "Track food. Feel better.";
+export const APP_TAGLINE = "Följ maten. Må bättre.";
 
 export const brandAlternatives = [
   { name: "NutriQuest", tagline: "Every meal is a quest." },

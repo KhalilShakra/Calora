@@ -1,26 +1,15 @@
 "use client";
 
+import { friendlyAuthError } from "@/lib/auth/errors";
 import { applySignedInUser } from "@/lib/auth/session";
 import { getProfile } from "@/lib/actions";
 import { getSupabase, isCloudEnabled } from "@/lib/supabase/client";
 import { Button, Card, Field, Input } from "@/components/ui";
 import { APP_NAME } from "@/design/brand";
-import { t, useT } from "@/lib/i18n";
+import { useT } from "@/lib/i18n";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-
-function friendlyAuthError(message: string): string {
-  const lower = message.toLowerCase();
-  if (lower.includes("invalid login")) return t("auth.errLogin");
-  if (lower.includes("already registered") || lower.includes("already been registered")) {
-    return t("auth.errExists");
-  }
-  if (lower.includes("password")) return t("auth.errPassword");
-  if (lower.includes("not confirmed") || lower.includes("email not confirmed")) return t("auth.errConfirm");
-  if (lower.includes("email")) return t("auth.errEmail");
-  return message;
-}
 
 export function AuthScreen({ mode }: { mode: "login" | "signup" }) {
   const router = useRouter();

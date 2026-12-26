@@ -3,7 +3,7 @@
 import { readStoredLang, useLang } from "@/store/useLang";
 import { useLayoutEffect } from "react";
 
-/** Applies the saved language after hydration so the server HTML can stay English. */
+/** Applies the saved language after hydration. Swedish is the default. */
 export function LangSync() {
   const lang = useLang((s) => s.lang);
   const setLang = useLang((s) => s.setLang);

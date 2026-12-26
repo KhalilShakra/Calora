@@ -20,12 +20,13 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Too many photo scans. Try again in a few minutes." }, { status: 429 });
   }
 
-  let body: { imageBase64?: unknown };
+  let body: { imageBase64?: unknown; lang?: unknown };
   try {
-    body = (await request.json()) as { imageBase64?: unknown };
+    body = (await request.json()) as { imageBase64?: unknown; lang?: unknown };
   } catch {
     return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
   }
+  const lang = body.lang === "en" ? "en" : "sv";
 
   const image = typeof body.imageBase64 === "string" ? body.imageBase64.trim() : "";
   if (!image) {
@@ -43,14 +44,14 @@ export async function POST(request: Request) {
   const geminiKey = process.env.GEMINI_API_KEY;
 
   if (!openaiKey && !geminiKey) {
-    return NextResponse.json({ result: demoVisionResult(), demo: true });
+    return NextResponse.json({ result: demoVisionResult(lang), demo: true });
   }
 
   try {
     const raw =
       provider === "gemini" && geminiKey
-        ? await callGemini(image, geminiKey)
-        : await callOpenAI(image, openaiKey ?? "");
+        ? await callGemini(image, geminiKey, lang)
+        : await callOpenAI(image, openaiKey ?? "", lang);
     return NextResponse.json({ result: parseVisionJson(raw), demo: false });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Vision failed";
@@ -85,7 +86,12 @@ function isImagePayload(value: string): boolean {
   return /^[a-z0-9+/=\s]+$/i.test(value) && value.replace(/\s/g, "").length >= 32;
 }
 
-async function callOpenAI(imageBase64: string, apiKey: string): Promise<string> {
+function visionPrompt(lang: "en" | "sv"): string {
+  if (lang !== "sv") return FOOD_VISION_SYSTEM_PROMPT;
+  return `${FOOD_VISION_SYSTEM_PROMPT}\n- Write meal_summary, item names, and assumptions in simple modern Swedish.`;
+}
+
+async function callOpenAI(imageBase64: string, apiKey: string, lang: "en" | "sv"): Promise<string> {
   const res = await fetch("https://api.openai.com/v1/chat/completions", {
     method: "POST",
     headers: {
@@ -97,7 +103,7 @@ async function callOpenAI(imageBase64: string, apiKey: string): Promise<string> 
       temperature: 0.2,
       response_format: { type: "json_object" },
       messages: [
-        { role: "system", content: FOOD_VISION_SYSTEM_PROMPT },
+        { role: "system", content: visionPrompt(lang) },
         {
           role: "user",
           content: [
@@ -119,7 +125,7 @@ async function callOpenAI(imageBase64: string, apiKey: string): Promise<string> 
   return json.choices?.[0]?.message?.content ?? "{}";
 }
 
-async function callGemini(imageBase64: string, apiKey: string): Promise<string> {
+async function callGemini(imageBase64: string, apiKey: string, lang: "en" | "sv"): Promise<string> {
   const [, meta, data] = imageBase64.match(/^data:(.+);base64,(.+)$/) ?? [];
   const inlineData = data
     ? { mime_type: meta, data }
@@ -130,7 +136,7 @@ async function callGemini(imageBase64: string, apiKey: string): Promise<string> 
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        systemInstruction: { parts: [{ text: FOOD_VISION_SYSTEM_PROMPT }] },
+        systemInstruction: { parts: [{ text: visionPrompt(lang) }] },
         contents: [
           {
             role: "user",

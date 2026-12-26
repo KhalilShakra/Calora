@@ -42,7 +42,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${manrope.variable} ${sora.variable}`}>
+    <html lang="sv" className={`${manrope.variable} ${sora.variable}`}>
       <body className="font-sans antialiased">
         <RegisterSW />
         <ThemeSync />

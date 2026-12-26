@@ -13,10 +13,10 @@ const PRIVACY = {
     "You can erase local data from Settings. Clearing the browser also removes the local log.",
   ],
   sv: [
-    `${APP_NAME} sparar matlogg, vikt, mål och inställningar på den här enheten i webbläsarens databas. Inget säljs.`,
-    "Om molnnycklar läggs till och du loggar in synkas samma poster till ditt konto så en annan enhet kan återställa dem. Utan nycklar stannar appen lokalt.",
-    "Streckkod och matsök skickar koden eller sökorden till Open Food Facts. Ett måltidsfoto skickas till sajtens analyspunkt. Utan AI-nyckel returnerar den ett demoestimat och anropar ingen extern bildmodell.",
-    "Du kan radera lokal data under Inställningar. Om du rensar webbläsaren försvinner också den lokala loggen.",
+    `${APP_NAME} sparar matlogg, vikt, mål och inställningar på den här enheten. Inget säljs.`,
+    "Om du loggar in synkas samma data till ditt konto, så en annan enhet kan hämta den. Utan konto stannar allt här.",
+    "Streckkod och sök skickar koden eller orden till Open Food Facts. Ett foto skickas till appens analys. Utan AI-nyckel visas ett exempel, och ingen extern bildtjänst anropas.",
+    "Du kan radera datan under Inställningar. Om du rensar webbläsaren försvinner också loggen här.",
   ],
 };
 
@@ -28,10 +28,10 @@ const TERMS = {
     "Points and XP are in-app progress markers. They have no cash value.",
   ],
   sv: [
-    `${APP_NAME} är en personlig matdagbok. Kalorimål, BMI och coachtips är uppskattningar, inte medicinsk rådgivning.`,
-    "Du ansvarar för siffrorna du loggar. Streckkodsdata kommer från Open Food Facts och kan vara ofullständig. Fotoestimat kan bli fel, särskilt i demoläge.",
-    "Appen ges i befintligt skick för vardaglig loggning. Använd den inte i stället för vård, särskilt om du är gravid, under 18 eller hanterar ett medicinskt tillstånd.",
-    "Poäng och XP är framsteg i appen. De har inget kontantvärde.",
+    `${APP_NAME} är en personlig matdagbok. Kalorimål, BMI och tips är uppskattningar, inte vård.`,
+    "Du ansvarar för det du loggar. Streckkodsdata från Open Food Facts kan vara ofullständig. Fototips kan bli fel, särskilt i exempelläge.",
+    "Appen är till för vardagsbruk. Använd den inte i stället för vård, särskilt om du är gravid, under 18 eller har ett medicinskt tillstånd.",
+    "Poäng och XP visar framsteg i appen. De har inget pengavärde.",
   ],
 };
 

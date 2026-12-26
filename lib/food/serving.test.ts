@@ -34,4 +34,12 @@ test("recipe lines need the full macro pattern", () => {
     carbsG: 0,
     fatG: 7,
   });
+  assert.deepEqual(parseIngredientLine("Kyckling 200g 330kcal 62P 0K 7F"), {
+    name: "Kyckling",
+    grams: 200,
+    calories: 330,
+    proteinG: 62,
+    carbsG: 0,
+    fatG: 7,
+  });
 });

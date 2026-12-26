@@ -9,7 +9,7 @@ export interface ParsedIngredient {
 
 export function parseIngredientLine(line: string): ParsedIngredient | null {
   const match = line.match(
-    /(.+?)\s+(\d+(?:\.\d+)?)g\s+(\d+(?:\.\d+)?)kcal\s+(\d+(?:\.\d+)?)P\s+(\d+(?:\.\d+)?)C\s+(\d+(?:\.\d+)?)F/i,
+    /(.+?)\s+(\d+(?:\.\d+)?)g\s+(\d+(?:\.\d+)?)kcal\s+(\d+(?:\.\d+)?)P\s+(\d+(?:\.\d+)?)[CK]\s+(\d+(?:\.\d+)?)F/i,
   );
   if (!match) return null;
   return {

@@ -3,7 +3,7 @@ import { APP_NAME } from "@/design/brand";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: `Terms · ${APP_NAME}`,
+  title: `Villkor · ${APP_NAME}`,
 };
 
 export default function TermsPage() {

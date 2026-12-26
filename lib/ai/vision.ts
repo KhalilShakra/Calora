@@ -95,12 +95,15 @@ export function emptyVisionResult(reason: string): FoodVisionResult {
   };
 }
 
-export function demoVisionResult(): FoodVisionResult {
+export function demoVisionResult(lang: "en" | "sv" = "sv"): FoodVisionResult {
+  const sv = lang === "sv";
   return {
-    meal_summary: "Demo plate — grilled chicken, rice, and broccoli (no API key)",
+    meal_summary: sv
+      ? "Exempel: grillad kyckling, ris och broccoli"
+      : "Demo plate — grilled chicken, rice, and broccoli (no API key)",
     items: [
       {
-        name: "Grilled chicken breast",
+        name: sv ? "Grillad kycklingfilé" : "Grilled chicken breast",
         estimated_grams: 160,
         calories: 264,
         protein_g: 50,
@@ -110,7 +113,7 @@ export function demoVisionResult(): FoodVisionResult {
         confidence: 0.62,
       },
       {
-        name: "Steamed jasmine rice",
+        name: sv ? "Ångat jasminris" : "Steamed jasmine rice",
         estimated_grams: 180,
         calories: 234,
         protein_g: 4,
@@ -120,7 +123,7 @@ export function demoVisionResult(): FoodVisionResult {
         confidence: 0.58,
       },
       {
-        name: "Steamed broccoli",
+        name: sv ? "Ångad broccoli" : "Steamed broccoli",
         estimated_grams: 90,
         calories: 31,
         protein_g: 2.6,
@@ -131,10 +134,12 @@ export function demoVisionResult(): FoodVisionResult {
       },
     ],
     totals: { calories: 529, protein_g: 56.6, carbs_g: 58, fat_g: 6.7 },
-    assumptions: [
-      "Running in demo mode because no vision API key is configured.",
-      "Chicken assumed skinless, grilled, no added oil.",
-    ],
+    assumptions: sv
+      ? ["Det här är ett exempel eftersom live-analys inte är påslagen.", "Kycklingen antas vara utan skinn, grillad och utan extra olja."]
+      : [
+          "Running in demo mode because no vision API key is configured.",
+          "Chicken assumed skinless, grilled, no added oil.",
+        ],
     confidence: 0.62,
   };
 }

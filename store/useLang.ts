@@ -5,11 +5,13 @@ export type Lang = "en" | "sv";
 export const LANG_STORAGE_KEY = "ff-lang";
 
 export function readStoredLang(): Lang {
-  if (typeof window === "undefined") return "en";
+  if (typeof window === "undefined") return "sv";
   try {
-    return localStorage.getItem(LANG_STORAGE_KEY) === "sv" ? "sv" : "en";
+    const stored = localStorage.getItem(LANG_STORAGE_KEY);
+    if (stored === "en" || stored === "sv") return stored;
+    return "sv";
   } catch {
-    return "en";
+    return "sv";
   }
 }
 
@@ -19,7 +21,7 @@ interface LangState {
 }
 
 export const useLang = create<LangState>((set) => ({
-  lang: "en",
+  lang: "sv",
   setLang: (lang) => {
     try {
       localStorage.setItem(LANG_STORAGE_KEY, lang);
